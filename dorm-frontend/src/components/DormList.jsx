@@ -138,8 +138,9 @@ export default function DormList({ user }) {
   }
 
   const ownsDorm = (dorm) =>
-    Number(dorm.ownerId) === Number(user?.id)
-    || (!dorm.ownerId && dorm.contactEmail?.toLowerCase() === user?.email?.toLowerCase())
+    dorm?.ownerId != null
+    && user?.id != null
+    && Number(dorm.ownerId) === Number(user.id)
   const editingDorm = items.find((dorm) => dorm.dormId === editingId)
   const canShowDormForm = isOwner && (editingId === null || (editingDorm && ownsDorm(editingDorm)))
 

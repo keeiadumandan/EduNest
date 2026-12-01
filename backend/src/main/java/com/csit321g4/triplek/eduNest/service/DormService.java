@@ -7,17 +7,14 @@ import com.csit321g4.triplek.eduNest.repository.DormRepository;
 import com.csit321g4.triplek.eduNest.repository.MessageRepository;
 import com.csit321g4.triplek.eduNest.repository.SavedDormRepository;
 import com.csit321g4.triplek.eduNest.repository.StudentRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 public class DormService {
@@ -48,23 +45,7 @@ public class DormService {
     }
 
     public List<Dorm> getAll() {
-        List<Dorm> dorms = repo.findAll();
-        Map<String, Student> ownersByEmail = studentRepository.findAllByRole(UserRole.OWNER)
-                .stream()
-                .collect(Collectors.toMap(
-                        owner -> owner.getEmail().toLowerCase(Locale.ROOT),
-                        Function.identity(),
-                        (first, second) -> first
-                ));
-        dorms.stream()
-                .filter(dorm -> dorm.getOwner() == null && dorm.getContactEmail() != null)
-                .forEach(dorm -> {
-                    Student owner = ownersByEmail.get(dorm.getContactEmail().trim().toLowerCase(Locale.ROOT));
-                    if (owner != null) {
-                        dorm.setOwner(owner);
-                    }
-                });
-        return dorms;
+        return repo.findAll();
     }
 
     public Optional<Dorm> getById(Integer id) {
@@ -73,33 +54,37 @@ public class DormService {
 
     @Transactional
     public Optional<Dorm> update(Integer id, Dorm newData, Integer ownerId) {
+        Optional<Dorm> existing = repo.findById(id);
+        if (existing.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Dorm dorm = existing.get();
+        requireOwner(dorm, ownerId);
         validateCoordinates(newData);
-        return repo.findById(id).filter(dorm -> isOwnedBy(dorm, ownerId)).map(d -> {
-            d.setName(newData.getName());
-            d.setAddress(newData.getAddress());
-            d.setDistanceToCampusKm(newData.getDistanceToCampusKm());
-            d.setBasePrice(newData.getBasePrice());
-            d.setLatitude(newData.getLatitude());
-            d.setLongitude(newData.getLongitude());
-            d.setOverallNoiseLevel(newData.getOverallNoiseLevel());
-            d.setContactEmail(newData.getContactEmail());
-            if (d.getOwner() == null) {
-                studentRepository.findById(ownerId).ifPresent(d::setOwner);
-            }
-            return repo.save(d);
-        });
+        dorm.setName(newData.getName());
+        dorm.setAddress(newData.getAddress());
+        dorm.setDistanceToCampusKm(newData.getDistanceToCampusKm());
+        dorm.setBasePrice(newData.getBasePrice());
+        dorm.setLatitude(newData.getLatitude());
+        dorm.setLongitude(newData.getLongitude());
+        dorm.setOverallNoiseLevel(newData.getOverallNoiseLevel());
+        dorm.setContactEmail(newData.getContactEmail());
+        return Optional.of(repo.save(dorm));
     }
 
     @Transactional
     public boolean delete(Integer id, Integer ownerId) {
-        Optional<Dorm> dorm = repo.findById(id).filter(value -> isOwnedBy(value, ownerId));
-        if (dorm.isPresent()) {
-            messageRepository.deleteAllByDorm_DormId(id);
-            savedDormRepository.deleteAllByDorm_DormId(id);
-            repo.deleteById(id);
-            return true;
+        Optional<Dorm> existing = repo.findById(id);
+        if (existing.isEmpty()) {
+            return false;
         }
-        return false;
+
+        requireOwner(existing.get(), ownerId);
+        messageRepository.deleteAllByDorm_DormId(id);
+        savedDormRepository.deleteAllByDorm_DormId(id);
+        repo.deleteById(id);
+        return true;
     }
 
     public Optional<Student> getOwner(Dorm dorm) {
@@ -121,7 +106,19 @@ public class DormService {
     }
 
     public Optional<Dorm> getByIdOwnedBy(Integer dormId, Integer ownerId) {
-        return repo.findById(dormId).filter(dorm -> isOwnedBy(dorm, ownerId));
+        return repo.findById(dormId).filter(dorm -> isExplicitlyOwnedBy(dorm, ownerId));
+    }
+
+    private void requireOwner(Dorm dorm, Integer ownerId) {
+        if (!isExplicitlyOwnedBy(dorm, ownerId)) {
+            throw new AccessDeniedException("You do not own this dorm");
+        }
+    }
+
+    private boolean isExplicitlyOwnedBy(Dorm dorm, Integer ownerId) {
+        return dorm.getOwner() != null
+                && ownerId != null
+                && Objects.equals(dorm.getOwner().getStudentId(), ownerId);
     }
 
     private void validateCoordinates(Dorm dorm) {
