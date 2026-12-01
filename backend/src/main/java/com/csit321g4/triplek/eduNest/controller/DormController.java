@@ -1,8 +1,11 @@
 package com.csit321g4.triplek.eduNest.controller;
 
 import com.csit321g4.triplek.eduNest.entity.Dorm;
+import com.csit321g4.triplek.eduNest.security.StudentPrincipal;
 import com.csit321g4.triplek.eduNest.service.DormService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -18,8 +21,9 @@ public class DormController {
     }
 
     @PostMapping
-    public Dorm create(@RequestBody Dorm dorm) {
-        return service.create(dorm);
+    @PreAuthorize("hasRole('OWNER')")
+    public Dorm create(@RequestBody Dorm dorm, @AuthenticationPrincipal StudentPrincipal owner) {
+        return service.create(dorm, owner.getId());
     }
 
     @GetMapping
@@ -35,15 +39,21 @@ public class DormController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Dorm> update(@PathVariable Integer id, @RequestBody Dorm dorm) {
-        return service.update(id, dorm)
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<Dorm> update(
+            @PathVariable Integer id,
+            @RequestBody Dorm dorm,
+            @AuthenticationPrincipal StudentPrincipal owner
+    ) {
+        return service.update(id, dorm, owner.getId())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Integer id) {
-        return service.delete(id)
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<Void> delete(@PathVariable Integer id, @AuthenticationPrincipal StudentPrincipal owner) {
+        return service.delete(id, owner.getId())
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
     }

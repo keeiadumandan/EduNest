@@ -1,46 +1,142 @@
 package com.csit321g4.triplek.eduNest.service;
 
-import com.csit321g4.triplek.eduNest.entity.Match;
-import com.csit321g4.triplek.eduNest.repository.MatchRepository;
+import com.csit321g4.triplek.eduNest.dto.RankedDormResponse;
+import com.csit321g4.triplek.eduNest.entity.Dorm;
+import com.csit321g4.triplek.eduNest.entity.StudentPreference;
+import com.csit321g4.triplek.eduNest.entity.StudySpace;
+import com.csit321g4.triplek.eduNest.repository.DormRepository;
+import com.csit321g4.triplek.eduNest.repository.StudentPreferenceRepository;
+import com.csit321g4.triplek.eduNest.repository.StudySpaceRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class MatchService {
 
-    private final MatchRepository repo;
+    private final StudentPreferenceRepository preferenceRepository;
+    private final DormRepository dormRepository;
+    private final StudySpaceRepository studySpaceRepository;
+    private final DormDetailsService dormDetailsService;
 
-    public MatchService(MatchRepository repo) {
-        this.repo = repo;
+    public MatchService(
+            StudentPreferenceRepository preferenceRepository,
+            DormRepository dormRepository,
+            StudySpaceRepository studySpaceRepository,
+            DormDetailsService dormDetailsService
+    ) {
+        this.preferenceRepository = preferenceRepository;
+        this.dormRepository = dormRepository;
+        this.studySpaceRepository = studySpaceRepository;
+        this.dormDetailsService = dormDetailsService;
     }
 
-    public Match create(Match match) {
-        return repo.save(match);
-    }
+    @Transactional(readOnly = true)
+    public List<RankedDormResponse> getRankedDorms(Integer studentId) {
+        StudentPreference preference = preferenceRepository
+                .findByStudent_StudentIdOrderByUpdatedAtDesc(studentId)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Set your preferences before requesting dorm matches"
+                ));
 
-    public List<Match> getAll() {
-        return repo.findAll();
-    }
-
-    public Optional<Match> getById(Integer id) {
-        return repo.findById(id);
-    }
-
-    public Optional<Match> update(Integer id, Match newData) {
-        return repo.findById(id).map(x -> {
-            x.setStudent(newData.getStudent());
-            x.setDorm(newData.getDorm());
-            x.setMatchScore(newData.getMatchScore());
-            return repo.save(x);
-        });
-    }
-
-    public boolean delete(Integer id) {
-        if (repo.existsById(id)) {
-            repo.deleteById(id);
-            return true;
+        List<Dorm> dorms = dormRepository.findAll();
+        if (dorms.isEmpty()) {
+            return List.of();
         }
-        return false;
+
+        List<Integer> dormIds = dorms.stream().map(Dorm::getDormId).toList();
+        Set<Integer> dormsWithStudySpaces = studySpaceRepository.findByDorm_DormIdIn(dormIds)
+                .stream()
+                .map(StudySpace::getDorm)
+                .filter(dorm -> dorm != null)
+                .map(Dorm::getDormId)
+                .collect(Collectors.toSet());
+        var details = dormDetailsService.toResponses(dorms);
+
+        return dorms.stream()
+                .map(dorm -> new RankedDormResponse(
+                        details.get(dorm.getDormId()),
+                        calculateScore(preference, dorm, dormsWithStudySpaces.contains(dorm.getDormId()))
+                ))
+                .sorted(Comparator
+                        .comparing(RankedDormResponse::matchScore, Comparator.reverseOrder())
+                        .thenComparing(
+                                match -> match.dorm().basePrice(),
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+                        .thenComparing(
+                                match -> match.dorm().distanceToCampusKm(),
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        ))
+                .toList();
+    }
+
+    private BigDecimal calculateScore(
+            StudentPreference preference,
+            Dorm dorm,
+            boolean hasStudySpace
+    ) {
+        double weightedScore = 0;
+        int totalWeight = 0;
+
+        if (preference.getBudgetMax() != null && preference.getBudgetMax().compareTo(BigDecimal.ZERO) > 0) {
+            weightedScore += ratioScore(preference.getBudgetMax(), dorm.getBasePrice()) * 40;
+            totalWeight += 40;
+        }
+        if (preference.getMaxDistanceKm() != null
+                && preference.getMaxDistanceKm().compareTo(BigDecimal.ZERO) > 0) {
+            weightedScore += ratioScore(preference.getMaxDistanceKm(), dorm.getDistanceToCampusKm()) * 30;
+            totalWeight += 30;
+        }
+        if (preference.getPreferredNoiseLevel() != null && !preference.getPreferredNoiseLevel().isBlank()) {
+            weightedScore += noiseScore(preference.getPreferredNoiseLevel(), dorm.getOverallNoiseLevel()) * 20;
+            totalWeight += 20;
+        }
+        if (Boolean.TRUE.equals(preference.getNeedsSharedStudySpace())) {
+            weightedScore += (hasStudySpace ? 1 : 0) * 10;
+            totalWeight += 10;
+        }
+
+        if (totalWeight == 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Add a budget, maximum distance, noise preference, or study-space requirement"
+            );
+        }
+
+        return BigDecimal.valueOf(weightedScore / totalWeight * 100)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private double ratioScore(BigDecimal preferredMaximum, BigDecimal actual) {
+        if (actual == null || actual.compareTo(BigDecimal.ZERO) < 0) {
+            return 0;
+        }
+        if (actual.compareTo(preferredMaximum) <= 0 || actual.compareTo(BigDecimal.ZERO) == 0) {
+            return 1;
+        }
+        return preferredMaximum.doubleValue() / actual.doubleValue();
+    }
+
+    private double noiseScore(String preferred, String actual) {
+        List<String> levels = List.of("SILENT", "QUIET", "MODERATE", "LOUD");
+        int preferredIndex = levels.indexOf(preferred.trim().toUpperCase(Locale.ROOT));
+        int actualIndex = actual == null ? -1 : levels.indexOf(actual.trim().toUpperCase(Locale.ROOT));
+        if (preferredIndex < 0 || actualIndex < 0) {
+            return 0;
+        }
+        return Math.max(0, 1 - Math.abs(preferredIndex - actualIndex) / 3.0);
     }
 }

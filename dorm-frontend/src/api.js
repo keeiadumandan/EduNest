@@ -1,26 +1,50 @@
-// Small fetch wrapper shared by all components.
-async function request(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  })
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(`${res.status} ${res.statusText}${text ? ' - ' + text : ''}`)
+import axios from 'axios'
+
+export const http = axios.create({
+  baseURL: '/api',
+  headers: { 'Content-Type': 'application/json' },
+})
+
+http.interceptors.request.use((config) => {
+  const token = localStorage.getItem('edunest.token')
+  if (token && !config.url?.startsWith('/auth/')) {
+    config.headers.Authorization = `Bearer ${token}`
   }
-  if (res.status === 204) return null
-  const text = await res.text()
-  return text ? JSON.parse(text) : null
+  return config
+})
+
+export function saveAuthSession(auth) {
+  localStorage.setItem('edunest.token', auth.token)
+  localStorage.setItem('edunest.user', JSON.stringify(auth.user))
+}
+
+export function clearAuthSession() {
+  localStorage.removeItem('edunest.token')
+  localStorage.removeItem('edunest.user')
 }
 
 export const api = {
-  list: (resource) => request(`/api/${resource}`),
-  create: (resource, body) =>
-    request(`/api/${resource}`, { method: 'POST', body: JSON.stringify(body) }),
-  update: (resource, id, body) =>
-    request(`/api/${resource}/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-  remove: (resource, id) => request(`/api/${resource}/${id}`, { method: 'DELETE' }),
+  list: async (resource) => (await http.get(`/${resource}`)).data,
+  create: async (resource, body) => (await http.post(`/${resource}`, body)).data,
+  update: async (resource, id, body) => (await http.put(`/${resource}/${id}`, body)).data,
+  remove: async (resource, id) => {
+    await http.delete(`/${resource}/${id}`)
+    return null
+  },
 }
+
+export const getMyMatches = async () => (await http.get('/matches/my')).data
+export const getSavedDorms = async () => (await http.get('/saved-dorms')).data
+export const saveDorm = async (dormId) => (await http.put(`/saved-dorms/${dormId}`)).data
+export const removeSavedDorm = async (dormId) => {
+  await http.delete(`/saved-dorms/${dormId}`)
+}
+export const getConversation = async (dormId, studentId) =>
+  (await http.get('/messages', { params: { dormId, ...(studentId ? { studentId } : {}) } })).data
+export const sendMessage = async (message) => (await http.post('/messages', message)).data
+export const getOwnerInquiries = async () => (await http.get('/messages/inquiries')).data
+export const getStudyLogs = async () => (await http.get('/study-logs')).data
+export const createStudyLog = async (studyLog) => (await http.post('/study-logs', studyLog)).data
 
 // Helpers for turning form strings into numbers (empty string -> null).
 export const num = (v) => (v === '' || v === null || v === undefined ? null : Number(v))

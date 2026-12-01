@@ -1,6 +1,7 @@
 package com.csit321g4.triplek.eduNest.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import java.time.LocalDateTime;
 
@@ -17,10 +18,15 @@ public class Student {
 
     private String lastName;
 
-    @Column(unique = true)
+    @Column(unique = true, length = 254)
     private String email;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(20) not null default 'STUDENT'")
+    private UserRole role = UserRole.STUDENT;
 
     private Integer yearLevel;
 

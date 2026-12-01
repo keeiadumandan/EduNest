@@ -1,6 +1,7 @@
 package com.csit321g4.triplek.eduNest.service;
 
 import com.csit321g4.triplek.eduNest.entity.Student;
+import com.csit321g4.triplek.eduNest.entity.UserRole;
 import com.csit321g4.triplek.eduNest.repository.StudentRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -15,12 +16,8 @@ public class StudentService {
         this.repo = repo;
     }
 
-    public Student create(Student student) {
-        return repo.save(student);
-    }
-
     public List<Student> getAll() {
-        return repo.findAll();
+        return repo.findAllByRole(UserRole.STUDENT);
     }
 
     public Optional<Student> getById(Integer id) {
@@ -31,18 +28,8 @@ public class StudentService {
         return repo.findById(id).map(x -> {
             x.setFirstName(newData.getFirstName());
             x.setLastName(newData.getLastName());
-            x.setEmail(newData.getEmail());
-            x.setPasswordHash(newData.getPasswordHash());
             x.setYearLevel(newData.getYearLevel());
             return repo.save(x);
         });
-    }
-
-    public boolean delete(Integer id) {
-        if (repo.existsById(id)) {
-            repo.deleteById(id);
-            return true;
-        }
-        return false;
     }
 }
