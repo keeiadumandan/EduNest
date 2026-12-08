@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMyMatches } from '../api.js'
 
-export default function MyMatches() {
+export default function MyMatches({ matchCheckError = '' }) {
   const [matches, setMatches] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -19,7 +19,7 @@ export default function MyMatches() {
     <section>
       <h2>My Matches</h2>
       <p className="muted">Dorms are ranked against your saved budget, distance, noise, and study-space preferences.</p>
-      {error && <div className="error" role="alert">{error}</div>}
+      {!matchCheckError && error && <div className="error" role="alert">{error}</div>}
       {loading && <p>Loading matches…</p>}
       {!loading && !error && matches.length === 0 && <p>No dorms are available to match yet.</p>}
       <div className="dorm-card-grid">

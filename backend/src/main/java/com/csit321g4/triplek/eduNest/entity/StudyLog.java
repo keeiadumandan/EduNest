@@ -25,6 +25,9 @@ public class StudyLog {
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal hours;
 
+    @Column(precision = 3, scale = 2)
+    private BigDecimal gpa;
+
     @Column(nullable = false)
     private LocalDate studyDate;
 }

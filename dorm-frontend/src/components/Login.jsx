@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { http, saveAuthSession } from '../api.js'
 
-export default function Login({ onAuthenticated, onShowRegister }) {
+export default function Login({ onAuthenticated }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -39,7 +39,6 @@ export default function Login({ onAuthenticated, onShowRegister }) {
         </div>
         <div className="form-actions">
           <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-          <button className="btn" type="button" onClick={onShowRegister}>Create an account</button>
         </div>
       </form>
     </section>

@@ -7,6 +7,7 @@ public record StudyLogResponse(
         Integer studyLogId,
         String subject,
         BigDecimal hours,
+        BigDecimal gpa,
         LocalDate studyDate
 ) {
 }

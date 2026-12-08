@@ -1,21 +1,34 @@
 package com.csit321g4.triplek.eduNest.service;
 
 import com.csit321g4.triplek.eduNest.entity.Review;
+import com.csit321g4.triplek.eduNest.entity.Student;
 import com.csit321g4.triplek.eduNest.repository.ReviewRepository;
+import com.csit321g4.triplek.eduNest.repository.StudentRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
 public class ReviewService {
 
     private final ReviewRepository repo;
+    private final StudentRepository studentRepository;
 
-    public ReviewService(ReviewRepository repo) {
+    public ReviewService(ReviewRepository repo, StudentRepository studentRepository) {
         this.repo = repo;
+        this.studentRepository = studentRepository;
     }
 
-    public Review create(Review review) {
+    public Review create(Review review, Integer studentId) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student account not found"));
+        review.setStudent(student);
         return repo.save(review);
     }
 
@@ -27,22 +40,37 @@ public class ReviewService {
         return repo.findById(id);
     }
 
-    public Optional<Review> update(Integer id, Review newData) {
-        return repo.findById(id).map(x -> {
-            x.setStudent(newData.getStudent());
-            x.setDorm(newData.getDorm());
-            x.setNoiseRating(newData.getNoiseRating());
-            x.setStudyFriendlyRating(newData.getStudyFriendlyRating());
-            x.setComment(newData.getComment());
-            return repo.save(x);
-        });
+    @Transactional
+    public Optional<Review> update(Integer id, Review newData, Integer studentId) {
+        Optional<Review> existing = repo.findById(id);
+        if (existing.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Review review = existing.get();
+        requireOwner(review, studentId);
+        review.setDorm(newData.getDorm());
+        review.setNoiseRating(newData.getNoiseRating());
+        review.setStudyFriendlyRating(newData.getStudyFriendlyRating());
+        review.setComment(newData.getComment());
+        return Optional.of(repo.save(review));
     }
 
-    public boolean delete(Integer id) {
-        if (repo.existsById(id)) {
-            repo.deleteById(id);
-            return true;
+    public boolean delete(Integer id, Integer studentId) {
+        Optional<Review> existing = repo.findById(id);
+        if (existing.isEmpty()) {
+            return false;
         }
-        return false;
+
+        requireOwner(existing.get(), studentId);
+        repo.delete(existing.get());
+        return true;
+    }
+
+    private void requireOwner(Review review, Integer studentId) {
+        if (review.getStudent() == null
+                || !Objects.equals(review.getStudent().getStudentId(), studentId)) {
+            throw new AccessDeniedException("You do not own this review");
+        }
     }
 }

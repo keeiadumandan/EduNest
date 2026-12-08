@@ -3,7 +3,7 @@ import { api, num } from '../api.js'
 
 const NOISE_LEVELS = ['SILENT', 'QUIET', 'MODERATE', 'LOUD'] // adjust to match your backend enum
 const EMPTY = {
-  studentId: '', styleId: '', preferredNoiseLevel: 'QUIET', needsSharedStudySpace: false,
+  styleId: '', preferredNoiseLevel: 'QUIET', needsSharedStudySpace: false,
   studyStartHour: '', studyEndHour: '', budgetMax: '', maxDistanceKm: '',
 }
 
@@ -35,7 +35,6 @@ export default function PreferenceList() {
   const onSubmit = async (e) => {
     e.preventDefault()
     const body = {
-      student: { studentId: num(form.studentId) },
       style: { styleId: num(form.styleId) },
       preferredNoiseLevel: form.preferredNoiseLevel,
       needsSharedStudySpace: form.needsSharedStudySpace,
@@ -57,7 +56,6 @@ export default function PreferenceList() {
   const onEdit = (p) => {
     setEditingId(p.prefId)
     setForm({
-      studentId: p.student?.studentId ?? '',
       styleId: p.style?.styleId ?? '',
       preferredNoiseLevel: p.preferredNoiseLevel ?? 'QUIET',
       needsSharedStudySpace: !!p.needsSharedStudySpace,
@@ -82,15 +80,12 @@ export default function PreferenceList() {
 
   return (
     <section>
-      <h2>Student preferences</h2>
+      <h2>Learner Profile</h2>
       {error && <div className="error">{error}</div>}
 
       <form className="form" onSubmit={onSubmit}>
         <h3>{editingId !== null ? `Edit preference #${editingId}` : 'Add a preference'}</h3>
         <div className="form-grid">
-          <label>Student ID
-            <input name="studentId" type="number" min="1" value={form.studentId} onChange={onChange} required />
-          </label>
           <label>Learning style ID
             <input name="styleId" type="number" min="1" value={form.styleId} onChange={onChange} required />
           </label>
@@ -131,7 +126,7 @@ export default function PreferenceList() {
         <table>
           <thead>
             <tr>
-              <th>ID</th><th>Student</th><th>Style</th><th>Noise</th><th>Shared space</th>
+              <th>ID</th><th>Style</th><th>Noise</th><th>Shared space</th>
               <th>Study hours</th><th>Max budget</th><th>Max km</th><th></th>
             </tr>
           </thead>
@@ -139,7 +134,6 @@ export default function PreferenceList() {
             {items.map((p) => (
               <tr key={p.prefId}>
                 <td>{p.prefId}</td>
-                <td>{p.student ? `#${p.student.studentId}${p.student.firstName ? ' ' + p.student.firstName : ''}` : ''}</td>
                 <td>{p.style ? `${p.style.styleName ?? 'Style'} (#${p.style.styleId})` : ''}</td>
                 <td>{p.preferredNoiseLevel}</td>
                 <td>{p.needsSharedStudySpace ? 'Yes' : 'No'}</td>
@@ -152,7 +146,7 @@ export default function PreferenceList() {
               </tr>
             ))}
             {!loading && items.length === 0 && (
-              <tr><td colSpan="9" className="empty">No preferences yet. Add one above.</td></tr>
+              <tr><td colSpan="8" className="empty">No preferences yet. Add one above.</td></tr>
             )}
           </tbody>
         </table>

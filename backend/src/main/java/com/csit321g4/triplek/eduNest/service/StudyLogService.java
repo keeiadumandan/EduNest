@@ -33,6 +33,10 @@ public class StudyLogService {
         if (hours == null || hours.compareTo(BigDecimal.ZERO) <= 0 || hours.compareTo(new BigDecimal("24")) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hours must be greater than 0 and no more than 24");
         }
+        BigDecimal gpa = request.gpa();
+        if (gpa == null || gpa.compareTo(BigDecimal.ZERO) < 0 || gpa.compareTo(new BigDecimal("5")) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "GPA must be between 0 and 5");
+        }
         if (request.studyDate() == null || request.studyDate().isAfter(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Study date is required and cannot be in the future");
         }
@@ -43,6 +47,7 @@ public class StudyLogService {
         log.setStudent(student);
         log.setSubject(subject);
         log.setHours(hours);
+        log.setGpa(gpa);
         log.setStudyDate(request.studyDate());
         return toResponse(studyLogRepository.save(log));
     }
@@ -67,6 +72,12 @@ public class StudyLogService {
     }
 
     private StudyLogResponse toResponse(StudyLog log) {
-        return new StudyLogResponse(log.getStudyLogId(), log.getSubject(), log.getHours(), log.getStudyDate());
+        return new StudyLogResponse(
+                log.getStudyLogId(),
+                log.getSubject(),
+                log.getHours(),
+                log.getGpa(),
+                log.getStudyDate()
+        );
     }
 }

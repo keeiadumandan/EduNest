@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface StudentPreferenceRepository extends JpaRepository<StudentPreference, Integer> {
     List<StudentPreference> findByStudent_StudentIdOrderByUpdatedAtDesc(Integer studentId);
+
+    void deleteAllByStudent_StudentId(Integer studentId);
 }

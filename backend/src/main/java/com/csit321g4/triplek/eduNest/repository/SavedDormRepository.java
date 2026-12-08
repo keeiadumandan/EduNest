@@ -12,4 +12,6 @@ public interface SavedDormRepository extends JpaRepository<SavedDorm, Integer> {
     Optional<SavedDorm> findByStudent_StudentIdAndDorm_DormId(Integer studentId, Integer dormId);
 
     void deleteAllByDorm_DormId(Integer dormId);
+
+    void deleteAllByStudent_StudentId(Integer studentId);
 }
