@@ -83,6 +83,34 @@ public class MatchService {
                 .toList();
     }
 
+    /** Ids of the given dorms that have at least one shared study space. */
+    @Transactional(readOnly = true)
+    public Set<Integer> dormIdsWithStudySpaces(List<Integer> dormIds) {
+        if (dormIds.isEmpty()) {
+            return Set.of();
+        }
+        return studySpaceRepository.findByDorm_DormIdIn(dormIds).stream()
+                .map(StudySpace::getDorm)
+                .filter(dorm -> dorm != null)
+                .map(Dorm::getDormId)
+                .collect(Collectors.toSet());
+    }
+
+    /** Same score as the ranked list, or empty when the preference has no usable criteria. */
+    public java.util.Optional<BigDecimal> scoreFor(StudentPreference preference, Dorm dorm, boolean hasStudySpace) {
+        if (!hasCriteria(preference)) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(calculateScore(preference, dorm, hasStudySpace));
+    }
+
+    private boolean hasCriteria(StudentPreference preference) {
+        return (preference.getBudgetMax() != null && preference.getBudgetMax().compareTo(BigDecimal.ZERO) > 0)
+                || (preference.getMaxDistanceKm() != null && preference.getMaxDistanceKm().compareTo(BigDecimal.ZERO) > 0)
+                || (preference.getPreferredNoiseLevel() != null && !preference.getPreferredNoiseLevel().isBlank())
+                || Boolean.TRUE.equals(preference.getNeedsSharedStudySpace());
+    }
+
     private BigDecimal calculateScore(
             StudentPreference preference,
             Dorm dorm,

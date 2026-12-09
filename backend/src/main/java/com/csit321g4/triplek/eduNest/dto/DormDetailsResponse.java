@@ -10,6 +10,18 @@ public record DormDetailsResponse(
         BigDecimal basePrice,
         BigDecimal distanceToCampusKm,
         String overallNoiseLevel,
-        List<String> amenities
+        List<String> amenities,
+        String imageUrl
 ) {
+    public DormDetailsResponse(
+            Integer dormId,
+            String name,
+            String address,
+            BigDecimal basePrice,
+            BigDecimal distanceToCampusKm,
+            String overallNoiseLevel,
+            List<String> amenities
+    ) {
+        this(dormId, name, address, basePrice, distanceToCampusKm, overallNoiseLevel, amenities, null);
+    }
 }

@@ -39,7 +39,9 @@ class DormServiceTest {
                 dormRepository,
                 savedDormRepository,
                 studentRepository,
-                messageRepository
+                messageRepository,
+                mock(com.csit321g4.triplek.eduNest.repository.MatchRepository.class),
+                mock(org.springframework.context.ApplicationEventPublisher.class)
         );
 
         assertThrows(AccessDeniedException.class, () -> service.update(1, new Dorm(), 7));
@@ -65,7 +67,9 @@ class DormServiceTest {
                 dormRepository,
                 savedDormRepository,
                 studentRepository,
-                messageRepository
+                messageRepository,
+                mock(com.csit321g4.triplek.eduNest.repository.MatchRepository.class),
+                mock(org.springframework.context.ApplicationEventPublisher.class)
         );
 
         assertThrows(AccessDeniedException.class, () -> service.delete(1, 7));

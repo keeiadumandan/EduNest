@@ -1,5 +1,6 @@
 package com.csit321g4.triplek.eduNest.security;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -39,6 +40,8 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, exception) ->
                                 response.sendError(401, "Authentication required")))
                 .authorizeHttpRequests(authorize -> authorize
+                        // Live (SSE) streams finish on an async dispatch; the original request was already authorised.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/dorms", "/api/dorms/**").hasRole("OWNER")

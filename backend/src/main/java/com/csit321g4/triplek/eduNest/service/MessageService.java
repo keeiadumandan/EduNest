@@ -7,8 +7,10 @@ import com.csit321g4.triplek.eduNest.entity.Dorm;
 import com.csit321g4.triplek.eduNest.entity.Message;
 import com.csit321g4.triplek.eduNest.entity.Student;
 import com.csit321g4.triplek.eduNest.entity.UserRole;
+import com.csit321g4.triplek.eduNest.event.MessageSentEvent;
 import com.csit321g4.triplek.eduNest.repository.MessageRepository;
 import com.csit321g4.triplek.eduNest.repository.StudentRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,15 +28,18 @@ public class MessageService {
     private final MessageRepository messageRepository;
     private final StudentRepository studentRepository;
     private final DormService dormService;
+    private final ApplicationEventPublisher events;
 
     public MessageService(
             MessageRepository messageRepository,
             StudentRepository studentRepository,
-            DormService dormService
+            DormService dormService,
+            ApplicationEventPublisher events
     ) {
         this.messageRepository = messageRepository;
         this.studentRepository = studentRepository;
         this.dormService = dormService;
+        this.events = events;
     }
 
     @Transactional
@@ -78,7 +83,9 @@ public class MessageService {
         message.setSender(sender);
         message.setReceiver(receiver);
         message.setContent(content);
-        return toResponse(messageRepository.save(message));
+        MessageResponse response = toResponse(messageRepository.save(message));
+        events.publishEvent(new MessageSentEvent(response, receiver.getStudentId(), receiver.getRole() == UserRole.OWNER));
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -143,6 +150,24 @@ public class MessageService {
             ));
         }
         return new ArrayList<>(conversations.values());
+    }
+
+    /** Checks the same access rules as getHistory; used to authorise typing indicators. */
+    @Transactional(readOnly = true)
+    public Integer resolveCounterpart(Integer userId, UserRole role, Integer dormId, Integer studentId) {
+        Dorm dorm = dormService.getById(dormId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dorm not found"));
+        if (role == UserRole.STUDENT) {
+            return dormService.getOwner(dorm).map(Student::getStudentId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Dorm has no owner account"));
+        }
+        if (!dormService.isOwnedBy(dorm, userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this dorm");
+        }
+        if (studentId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Student ID is required");
+        }
+        return studentId;
     }
 
     private boolean hasConversation(Integer dormId, Integer ownerId, Integer studentId) {
