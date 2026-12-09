@@ -343,6 +343,36 @@ h4 { color: var(--muted); font-size: 0.74rem; font-weight: 500; letter-spacing: 
   background-repeat: no-repeat;
   cursor: pointer;
 }
+.dorm-autocomplete { position: relative; }
+.form .dorm-autocomplete input { border-color: var(--line); border-radius: 14px; }
+.dorm-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.dorm-suggestion {
+  display: block;
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dorm-suggestion:hover, .dorm-suggestion:focus-visible { outline: none; background: var(--fill); }
+.dorm-suggestions-empty { padding: 0.7rem 0.85rem; color: var(--muted); font-size: 0.85rem; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; }
 
 /* Learner profile */
@@ -561,6 +591,8 @@ h4 { color: var(--muted); font-size: 0.74rem; font-weight: 500; letter-spacing: 
 .glass-bar:hover { background: var(--glass-strong); }
 .glass-bar-arrow { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fff; color: var(--ink); transition: transform 160ms ease; }
 .glass-bar:hover .glass-bar-arrow { transform: translateX(2px); }
+.glass-bar.review-bar { height: 46px; margin-top: 0.5rem; }
+.glass-bar.review-bar .glass-bar-arrow { width: 36px; height: 36px; }
 
 .skeleton { background: linear-gradient(100deg, #e3e5e9 30%, #f1f2f5 50%, #e3e5e9 70%); background-size: 200% 100%; box-shadow: none; animation: shimmer 1.3s linear infinite; }
 
@@ -774,6 +806,43 @@ td.empty { padding: 2.5rem 1rem; color: var(--muted); text-align: center; }
   box-shadow: var(--shadow-lg);
   animation: rise-in 200ms ease-out;
 }
+.reviews-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(18, 19, 22, 0.48);
+  backdrop-filter: blur(6px);
+  animation: fade-in 160ms ease-out;
+}
+.reviews-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 700px);
+  max-height: min(86vh, 760px);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: rise-in 200ms ease-out;
+}
+.reviews-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.4rem 1rem; border-bottom: 1px solid var(--line); }
+.reviews-modal-header h2 { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; }
+.reviews-modal-header p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.82rem; }
+.reviews-modal-body { min-height: 120px; padding: 1.2rem 1.4rem; overflow-y: auto; }
+.reviews-modal-body > .error { margin: 0; }
+.reviews-empty { margin: 0; padding: 2rem 1rem; color: var(--muted); text-align: center; }
+.dorm-review-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.dorm-review-card { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.dorm-review-byline { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.dorm-review-byline strong { font-weight: 600; }
+.dorm-review-byline time { color: var(--muted); font-size: 0.76rem; }
+.dorm-review-ratings { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
+.dorm-review-ratings span { padding: 0.28rem 0.65rem; border-radius: 999px; background: var(--fill); color: var(--ink-soft); font-size: 0.76rem; }
+.dorm-review-ratings strong { margin-left: 0.15rem; color: var(--ink); font-weight: 600; }
+.dorm-review-card p { margin: 0.7rem 0 0; color: var(--ink-soft); font-size: 0.88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.25rem 1.4rem 1rem; }
 .chat-header h2 { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; }
 .chat-header .dorm-location { margin-top: 0.1rem; }
@@ -1070,6 +1139,9 @@ td.empty { padding: 2.5rem 1rem; color: var(--muted); text-align: center; }
 
   .sheet-backdrop { padding: 0; }
   .details-sheet { width: 100%; min-height: 100%; border-radius: 0; }
+  .reviews-modal-backdrop { padding: 0; }
+  .reviews-modal { width: 100%; max-height: 100%; min-height: 100%; border-radius: 0; }
+  .reviews-modal-header, .reviews-modal-body { padding-right: 1rem; padding-left: 1rem; }
 }
 
 @media (max-width: 640px) {

@@ -21,7 +21,11 @@ public class Review {
     @JoinColumn(name = "dorm_id")
     private Dorm dorm;
 
+    private Integer rating;
+
     private Integer noiseRating;
+
+    private Integer internetSpeedRating;
 
     private Integer studyFriendlyRating;
 

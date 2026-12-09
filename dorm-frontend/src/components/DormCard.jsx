@@ -11,6 +11,7 @@ export default function DormCard({
   saved = false,
   onToggleSave,
   onOpen,
+  onViewReviews,
   ownerActions,
 }) {
   const distance = dorm.distanceToCampusKm
@@ -61,6 +62,12 @@ export default function DormCard({
         {onOpen && (
           <button type="button" className="glass-bar" onClick={onOpen}>
             <span>See Dorm Details</span>
+            <span className="glass-bar-arrow" aria-hidden="true"><Icon name="chevronRight" size={16} /></span>
+          </button>
+        )}
+        {onViewReviews && (
+          <button type="button" className="glass-bar review-bar" onClick={onViewReviews}>
+            <span>View Reviews</span>
             <span className="glass-bar-arrow" aria-hidden="true"><Icon name="chevronRight" size={16} /></span>
           </button>
         )}

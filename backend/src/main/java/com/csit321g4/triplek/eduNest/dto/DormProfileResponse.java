@@ -23,7 +23,9 @@ public record DormProfileResponse(
     public record ReviewSummary(
             Integer reviewId,
             String studentName,
+            Integer rating,
             Integer noiseRating,
+            Integer internetSpeedRating,
             Integer studyFriendlyRating,
             String comment,
             LocalDateTime createdAt

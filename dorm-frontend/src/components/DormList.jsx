@@ -29,6 +29,10 @@ export default function DormList({ user }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [chatDorm, setChatDorm] = useState(null)
   const [detailsId, setDetailsId] = useState(null)
+  const [reviewDorm, setReviewDorm] = useState(null)
+  const [dormReviews, setDormReviews] = useState([])
+  const [reviewsLoading, setReviewsLoading] = useState(false)
+  const [reviewsError, setReviewsError] = useState('')
   const [view, setView] = useState('list')
   const isOwner = user?.role === 'OWNER'
   const isStudent = user?.role === 'STUDENT'
@@ -79,6 +83,31 @@ export default function DormList({ user }) {
 
     setFilteredItems(filtered)
   }, [items, search, maxPrice, priceSort, noise])
+  const reviewDormId = reviewDorm?.dormId
+  useEffect(() => {
+    if (reviewDormId === undefined) return undefined
+
+    let cancelled = false
+    setDormReviews([])
+    setReviewsError('')
+    setReviewsLoading(true)
+    api.list(`reviews/dorm/${reviewDormId}`)
+      .then((reviews) => { if (!cancelled) setDormReviews(reviews) })
+      .catch((requestError) => {
+        if (!cancelled) setReviewsError(`Could not load reviews: ${requestError.message}`)
+      })
+      .finally(() => { if (!cancelled) setReviewsLoading(false) })
+
+    return () => { cancelled = true }
+  }, [reviewDormId])
+  useEffect(() => {
+    if (!reviewDorm) return undefined
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setReviewDorm(null)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [reviewDorm])
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -310,6 +339,7 @@ export default function DormList({ user }) {
                 saved={savedIds.includes(dorm.dormId)}
                 onToggleSave={isStudent ? () => onToggleSaved(dorm.dormId) : undefined}
                 onOpen={() => setDetailsId(dorm.dormId)}
+                onViewReviews={() => setReviewDorm(dorm)}
                 badge={owned ? 'Your listing' : undefined}
                 ownerActions={owned && (
                   <>
@@ -352,6 +382,63 @@ export default function DormList({ user }) {
           user={user}
           onClose={() => setChatDorm(null)}
         />
+      )}
+      {reviewDorm && (
+        <div
+          className="reviews-modal-backdrop"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewDorm(null) }}
+        >
+          <section
+            className="reviews-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dorm-reviews-title"
+          >
+            <header className="reviews-modal-header">
+              <div>
+                <h2 id="dorm-reviews-title">{reviewDorm.name} Reviews</h2>
+                <p>Student feedback about this dorm</p>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => setReviewDorm(null)}
+                aria-label="Close reviews"
+              >
+                <Icon name="x" size={18} />
+              </button>
+            </header>
+            <div className="reviews-modal-body">
+              {reviewsError && <div className="error" role="alert">{reviewsError}</div>}
+              {reviewsLoading && <p className="reviews-empty">Loading reviews…</p>}
+              {!reviewsLoading && !reviewsError && dormReviews.length === 0 && (
+                <p className="reviews-empty">No reviews yet. Be the first to leave one!</p>
+              )}
+              {!reviewsLoading && !reviewsError && dormReviews.length > 0 && (
+                <ul className="dorm-review-list">
+                  {dormReviews.map((review) => (
+                    <li key={review.reviewId} className="dorm-review-card">
+                      <div className="dorm-review-byline">
+                        <strong>{review.studentFirstName || 'Student'}</strong>
+                        {review.createdAt && (
+                          <time dateTime={review.createdAt}>
+                            {new Date(review.createdAt).toLocaleDateString()}
+                          </time>
+                        )}
+                      </div>
+                      <div className="dorm-review-ratings">
+                        <span>Overall <strong>{review.rating ?? '–'}/5</strong></span>
+                        <span>Noise <strong>{review.noiseRating ?? '–'}/5</strong></span>
+                        <span>Internet <strong>{review.internetSpeedRating ?? '–'}/5</strong></span>
+                      </div>
+                      {review.comment && <p>{review.comment}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        </div>
       )}
     </section>
   )

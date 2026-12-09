@@ -145,9 +145,14 @@ export default function DormDetails({ dormId, user, saved = false, onToggleSave,
                       {profile.recentReviews.map((review) => (
                         <li key={review.reviewId}>
                           <div className="review-head">
-                            <span className="account-avatar small">{review.studentName[0]}</span>
+                            <span className="account-avatar small">{review.studentName?.[0] || 'S'}</span>
                             <strong>{review.studentName}</strong>
-                            <span className="review-score"><Icon name="star" size={12} filled />{review.studyFriendlyRating}/5 study</span>
+                          </div>
+                          <div className="dorm-review-ratings">
+                            {review.rating != null && <span>Overall <strong>{review.rating}/5</strong></span>}
+                            {review.noiseRating != null && <span>Noise <strong>{review.noiseRating}/5</strong></span>}
+                            {review.internetSpeedRating != null && <span>Internet <strong>{review.internetSpeedRating}/5</strong></span>}
+                            {review.studyFriendlyRating != null && <span>Study-friendly <strong>{review.studyFriendlyRating}/5</strong></span>}
                           </div>
                           {review.comment && <p>{review.comment}</p>}
                         </li>

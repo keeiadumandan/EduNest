@@ -51,7 +51,8 @@ public class DormProfileService {
         List<DormProfileResponse.ReviewSummary> recent = reviews.stream()
                 .limit(RECENT_REVIEWS)
                 .map(review -> new DormProfileResponse.ReviewSummary(review.getReviewId(), firstName(review.getStudent()),
-                        review.getNoiseRating(), review.getStudyFriendlyRating(), review.getComment(), review.getCreatedAt()))
+                        review.getRating(), review.getNoiseRating(), review.getInternetSpeedRating(),
+                        review.getStudyFriendlyRating(), review.getComment(), review.getCreatedAt()))
                 .toList();
 
         return new DormProfileResponse(

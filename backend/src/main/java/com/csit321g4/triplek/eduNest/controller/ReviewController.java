@@ -1,6 +1,7 @@
 package com.csit321g4.triplek.eduNest.controller;
 
 import com.csit321g4.triplek.eduNest.entity.Review;
+import com.csit321g4.triplek.eduNest.dto.ReviewResponse;
 import com.csit321g4.triplek.eduNest.security.StudentPrincipal;
 import com.csit321g4.triplek.eduNest.service.ReviewService;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,7 +13,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/reviews")
 @CrossOrigin(origins = "http://localhost:5173")
-@PreAuthorize("hasRole('STUDENT')")
 public class ReviewController {
 
     private final ReviewService service;
@@ -22,6 +22,7 @@ public class ReviewController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('STUDENT')")
     public Review create(
             @RequestBody Review review,
             @AuthenticationPrincipal StudentPrincipal student
@@ -30,11 +31,19 @@ public class ReviewController {
     }
 
     @GetMapping
-    public List<Review> getAll() {
-        return service.getAll();
+    @PreAuthorize("hasRole('STUDENT')")
+    public List<ReviewResponse> getAll(@AuthenticationPrincipal StudentPrincipal student) {
+        return service.getByStudentId(student.getId());
+    }
+
+    @GetMapping("/dorm/{dormId}")
+    @PreAuthorize("hasAnyRole('STUDENT', 'OWNER')")
+    public List<ReviewResponse> getByDorm(@PathVariable Integer dormId) {
+        return service.getByDormId(dormId);
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<Review> getById(@PathVariable Integer id) {
         return service.getById(id)
                 .map(ResponseEntity::ok)
@@ -42,6 +51,7 @@ public class ReviewController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<Review> update(
             @PathVariable Integer id,
             @RequestBody Review review,
@@ -53,6 +63,7 @@ public class ReviewController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<Void> delete(
             @PathVariable Integer id,
             @AuthenticationPrincipal StudentPrincipal student

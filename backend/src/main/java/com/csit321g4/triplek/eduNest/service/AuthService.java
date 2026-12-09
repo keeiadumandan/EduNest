@@ -5,7 +5,6 @@ import com.csit321g4.triplek.eduNest.dto.LoginRequest;
 import com.csit321g4.triplek.eduNest.dto.RegisterRequest;
 import com.csit321g4.triplek.eduNest.dto.UserResponse;
 import com.csit321g4.triplek.eduNest.entity.Student;
-import com.csit321g4.triplek.eduNest.entity.UserRole;
 import com.csit321g4.triplek.eduNest.repository.StudentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UserDetails;

@@ -1,5 +1,6 @@
 package com.csit321g4.triplek.eduNest.service;
 
+import com.csit321g4.triplek.eduNest.dto.ReviewResponse;
 import com.csit321g4.triplek.eduNest.entity.Review;
 import com.csit321g4.triplek.eduNest.entity.Student;
 import com.csit321g4.triplek.eduNest.repository.ReviewRepository;
@@ -32,8 +33,18 @@ public class ReviewService {
         return repo.save(review);
     }
 
-    public List<Review> getAll() {
-        return repo.findAll();
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> getByStudentId(Integer studentId) {
+        return repo.findByStudent_StudentIdOrderByCreatedAtDesc(studentId).stream()
+                .map(ReviewService::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> getByDormId(Integer dormId) {
+        return repo.findByDorm_DormIdOrderByCreatedAtDesc(dormId).stream()
+                .map(ReviewService::toResponse)
+                .toList();
     }
 
     public Optional<Review> getById(Integer id) {
@@ -50,8 +61,12 @@ public class ReviewService {
         Review review = existing.get();
         requireOwner(review, studentId);
         review.setDorm(newData.getDorm());
+        review.setRating(newData.getRating());
         review.setNoiseRating(newData.getNoiseRating());
-        review.setStudyFriendlyRating(newData.getStudyFriendlyRating());
+        review.setInternetSpeedRating(newData.getInternetSpeedRating());
+        if (newData.getStudyFriendlyRating() != null) {
+            review.setStudyFriendlyRating(newData.getStudyFriendlyRating());
+        }
         review.setComment(newData.getComment());
         return Optional.of(repo.save(review));
     }
@@ -72,5 +87,19 @@ public class ReviewService {
                 || !Objects.equals(review.getStudent().getStudentId(), studentId)) {
             throw new AccessDeniedException("You do not own this review");
         }
+    }
+
+    private static ReviewResponse toResponse(Review review) {
+        return new ReviewResponse(
+                review.getReviewId(),
+                review.getDorm() == null ? null : review.getDorm().getDormId(),
+                review.getStudent() == null ? null : review.getStudent().getFirstName(),
+                review.getDorm() == null ? null : review.getDorm().getName(),
+                review.getRating(),
+                review.getNoiseRating(),
+                review.getInternetSpeedRating(),
+                review.getComment(),
+                review.getCreatedAt()
+        );
     }
 }
