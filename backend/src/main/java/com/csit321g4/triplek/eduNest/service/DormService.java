@@ -3,10 +3,13 @@ package com.csit321g4.triplek.eduNest.service;
 import com.csit321g4.triplek.eduNest.entity.Dorm;
 import com.csit321g4.triplek.eduNest.entity.Student;
 import com.csit321g4.triplek.eduNest.entity.UserRole;
+import com.csit321g4.triplek.eduNest.event.DormSavedEvent;
 import com.csit321g4.triplek.eduNest.repository.DormRepository;
+import com.csit321g4.triplek.eduNest.repository.MatchRepository;
 import com.csit321g4.triplek.eduNest.repository.MessageRepository;
 import com.csit321g4.triplek.eduNest.repository.SavedDormRepository;
 import com.csit321g4.triplek.eduNest.repository.StudentRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,25 +26,35 @@ public class DormService {
     private final SavedDormRepository savedDormRepository;
     private final StudentRepository studentRepository;
     private final MessageRepository messageRepository;
+    private final MatchRepository matchRepository;
+    private final ApplicationEventPublisher events;
 
     public DormService(
             DormRepository repo,
             SavedDormRepository savedDormRepository,
             StudentRepository studentRepository,
-            MessageRepository messageRepository
+            MessageRepository messageRepository,
+            MatchRepository matchRepository,
+            ApplicationEventPublisher events
     ) {
         this.repo = repo;
         this.savedDormRepository = savedDormRepository;
         this.studentRepository = studentRepository;
         this.messageRepository = messageRepository;
+        this.matchRepository = matchRepository;
+        this.events = events;
     }
 
+    @Transactional
     public Dorm create(Dorm dorm, Integer ownerId) {
         validateCoordinates(dorm);
         Student owner = studentRepository.findById(ownerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner account not found"));
         dorm.setOwner(owner);
-        return repo.save(dorm);
+        dorm.setImageUrl(blankToNull(dorm.getImageUrl()));
+        Dorm saved = repo.save(dorm);
+        events.publishEvent(new DormSavedEvent(saved.getDormId(), true));
+        return saved;
     }
 
     public List<Dorm> getAll() {
@@ -70,7 +83,10 @@ public class DormService {
         dorm.setLongitude(newData.getLongitude());
         dorm.setOverallNoiseLevel(newData.getOverallNoiseLevel());
         dorm.setContactEmail(newData.getContactEmail());
-        return Optional.of(repo.save(dorm));
+        dorm.setImageUrl(blankToNull(newData.getImageUrl()));
+        Dorm saved = repo.save(dorm);
+        events.publishEvent(new DormSavedEvent(saved.getDormId(), false));
+        return Optional.of(saved);
     }
 
     @Transactional
@@ -83,6 +99,7 @@ public class DormService {
         requireOwner(existing.get(), ownerId);
         messageRepository.deleteAllByDorm_DormId(id);
         savedDormRepository.deleteAllByDorm_DormId(id);
+        matchRepository.deleteAllByDorm_DormId(id);
         repo.deleteById(id);
         return true;
     }
@@ -119,6 +136,17 @@ public class DormService {
         return dorm.getOwner() != null
                 && ownerId != null
                 && Objects.equals(dorm.getOwner().getStudentId(), ownerId);
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://") && !trimmed.startsWith("/")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Photo URL must start with http:// or https://");
+        }
+        return trimmed;
     }
 
     private void validateCoordinates(Dorm dorm) {

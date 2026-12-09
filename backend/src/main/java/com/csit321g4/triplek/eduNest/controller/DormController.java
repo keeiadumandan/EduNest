@@ -1,7 +1,9 @@
 package com.csit321g4.triplek.eduNest.controller;
 
+import com.csit321g4.triplek.eduNest.dto.DormProfileResponse;
 import com.csit321g4.triplek.eduNest.entity.Dorm;
 import com.csit321g4.triplek.eduNest.security.StudentPrincipal;
+import com.csit321g4.triplek.eduNest.service.DormProfileService;
 import com.csit321g4.triplek.eduNest.service.DormService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,9 +17,16 @@ import java.util.List;
 public class DormController {
 
     private final DormService service;
+    private final DormProfileService profileService;
 
-    public DormController(DormService service) {
+    public DormController(DormService service, DormProfileService profileService) {
         this.service = service;
+        this.profileService = profileService;
+    }
+
+    @GetMapping("/{id}/profile")
+    public DormProfileResponse profile(@PathVariable Integer id) {
+        return profileService.profile(id);
     }
 
     @PostMapping

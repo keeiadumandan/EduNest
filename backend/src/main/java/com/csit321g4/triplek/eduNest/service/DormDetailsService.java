@@ -73,7 +73,8 @@ public class DormDetailsService {
                             dorm.getBasePrice(),
                             dorm.getDistanceToCampusKm(),
                             dorm.getOverallNoiseLevel(),
-                            amenities
+                            amenities,
+                            dorm.getImageUrl()
                     );
                 },
                 (first, second) -> first

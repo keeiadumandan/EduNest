@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getMyMatches } from '../api.js'
+import DormCard from './DormCard.jsx'
+import DormDetails from './DormDetails.jsx'
 
-export default function MyMatches() {
+export default function MyMatches({ user }) {
   const [matches, setMatches] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [detailsId, setDetailsId] = useState(null)
+  const closeDetails = useCallback(() => setDetailsId(null), [])
 
   useEffect(() => {
     getMyMatches()
@@ -17,30 +21,22 @@ export default function MyMatches() {
 
   return (
     <section>
-      <h2>My Matches</h2>
-      <p className="muted">Dorms are ranked against your saved budget, distance, noise, and study-space preferences.</p>
+      <h1 className="display-title">Your <strong>Best Matches</strong></h1>
+      <p className="lead">Dorms ranked against your budget, distance, noise and study-space preferences.</p>
       {error && <div className="error" role="alert">{error}</div>}
-      {loading && <p>Loading matches…</p>}
-      {!loading && !error && matches.length === 0 && <p>No dorms are available to match yet.</p>}
-      <div className="dorm-card-grid">
+      {loading && <p className="ai-loading">Loading matches…</p>}
+      {!loading && !error && matches.length === 0 && <div className="empty-state">No dorms are available to match yet.</div>}
+      <div className="photo-grid">
         {matches.map(({ dorm, matchScore }, index) => (
-          <article className="dorm-card" key={dorm.dormId}>
-            <div className="dorm-card-heading">
-              <div>
-                <p className="match-rank">#{index + 1} match</p>
-                <h3>{dorm.name}</h3>
-                <p className="dorm-location">{dorm.address}</p>
-              </div>
-              <strong className="match-score">{matchScore}%</strong>
-            </div>
-            <dl className="dorm-card-details">
-              <div><dt>Monthly price</dt><dd>{dorm.basePrice ?? 'Not listed'}</dd></div>
-              <div><dt>Distance</dt><dd>{dorm.distanceToCampusKm ?? 'Not listed'} km</dd></div>
-              <div><dt>Noise level</dt><dd>{dorm.overallNoiseLevel || 'Not listed'}</dd></div>
-            </dl>
-          </article>
+          <DormCard
+            key={dorm.dormId}
+            dorm={dorm}
+            badge={`#${index + 1} · ${matchScore}% match`}
+            onOpen={() => setDetailsId(dorm.dormId)}
+          />
         ))}
       </div>
+      {detailsId !== null && <DormDetails dormId={detailsId} user={user} onClose={closeDetails} />}
     </section>
   )
 }

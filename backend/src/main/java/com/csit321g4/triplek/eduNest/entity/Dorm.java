@@ -36,4 +36,8 @@ public class Dorm {
     private BigDecimal longitude;
     private String overallNoiseLevel;
     private String contactEmail;
+
+    /** Optional photo shown on listing cards. When empty, the app shows a stock placeholder photo. */
+    @Column(length = 1000)
+    private String imageUrl;
 }

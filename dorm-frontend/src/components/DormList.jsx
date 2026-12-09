@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api, getSavedDorms, num, removeSavedDorm, saveDorm } from '../api.js'
 import Chat from './Chat.jsx'
+import DormCard from './DormCard.jsx'
+import DormDetails from './DormDetails.jsx'
+import Icon from './Icon.jsx'
 import MapView from './MapView.jsx'
+import { formatPrice, NOISE_ICONS, NOISE_LABELS } from '../photos.js'
 
 const NOISE_LEVELS = ['SILENT', 'QUIET', 'MODERATE', 'LOUD'] // adjust to match your backend enum
 const EMPTY = {
   name: '', address: '', distanceToCampusKm: '', basePrice: '',
-  latitude: '', longitude: '', overallNoiseLevel: 'QUIET', contactEmail: '',
+  latitude: '', longitude: '', overallNoiseLevel: 'QUIET', contactEmail: '', imageUrl: '',
 }
 
 export default function DormList({ user }) {
@@ -15,14 +19,19 @@ export default function DormList({ user }) {
   const [filteredItems, setFilteredItems] = useState([])
   const [form, setForm] = useState(EMPTY)
   const [editingId, setEditingId] = useState(null)
+  const [formOpen, setFormOpen] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [priceSort, setPriceSort] = useState('')
+  const [noise, setNoise] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [chatDorm, setChatDorm] = useState(null)
+  const [detailsId, setDetailsId] = useState(null)
   const [view, setView] = useState('list')
   const isOwner = user?.role === 'OWNER'
+  const isStudent = user?.role === 'STUDENT'
   const priceLimits = [...new Set(
     items
       .map((dorm) => dorm.basePrice)
@@ -59,7 +68,8 @@ export default function DormList({ user }) {
         .toLocaleLowerCase()
         .includes(query)
       const matchesPrice = maxPrice === '' || Number(dorm.basePrice) <= Number(maxPrice)
-      return matchesSearch && matchesPrice
+      const matchesNoise = noise === '' || dorm.overallNoiseLevel === noise
+      return matchesSearch && matchesPrice && matchesNoise
     })
 
     if (priceSort) {
@@ -68,11 +78,11 @@ export default function DormList({ user }) {
     }
 
     setFilteredItems(filtered)
-  }, [items, search, maxPrice, priceSort])
+  }, [items, search, maxPrice, priceSort, noise])
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
-  const reset = () => { setForm(EMPTY); setEditingId(null) }
+  const reset = () => { setForm(EMPTY); setEditingId(null); setFormOpen(false) }
 
   const onSubmit = async (e) => {
     e.preventDefault()
@@ -86,6 +96,7 @@ export default function DormList({ user }) {
       longitude: num(form.longitude),
       overallNoiseLevel: form.overallNoiseLevel,
       contactEmail: form.contactEmail,
+      imageUrl: form.imageUrl.trim() || null,
     }
     try {
       if (editingId !== null) await api.update('dorms', editingId, { ...body, dormId: editingId })
@@ -100,11 +111,13 @@ export default function DormList({ user }) {
   const onEdit = (d) => {
     if (!ownsDorm(d)) return
     setEditingId(d.dormId)
+    setFormOpen(true)
     setForm({
       name: d.name ?? '', address: d.address ?? '',
       distanceToCampusKm: d.distanceToCampusKm ?? '', basePrice: d.basePrice ?? '',
       latitude: d.latitude ?? '', longitude: d.longitude ?? '',
       overallNoiseLevel: d.overallNoiseLevel ?? 'QUIET', contactEmail: d.contactEmail ?? '',
+      imageUrl: d.imageUrl ?? '',
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -137,52 +150,98 @@ export default function DormList({ user }) {
     }
   }
 
+  const closeDetails = useCallback(() => setDetailsId(null), [])
+
   const ownsDorm = (dorm) =>
     dorm?.ownerId != null
     && user?.id != null
     && Number(dorm.ownerId) === Number(user.id)
   const editingDorm = items.find((dorm) => dorm.dormId === editingId)
-  const canShowDormForm = isOwner && (editingId === null || (editingDorm && ownsDorm(editingDorm)))
+  const canShowDormForm = isOwner && formOpen && (editingId === null || (editingDorm && ownsDorm(editingDorm)))
+  const filtersActive = maxPrice !== '' || priceSort !== ''
 
   return (
-    <section>
-      <h2>Dorms</h2>
+    <section className="explore">
+      <h1 className="display-title">
+        Explore <strong>Study-Friendly</strong> Dorms Near Campus
+      </h1>
       {error && <div className="error">{error}</div>}
-      <div className="view-toggle" role="group" aria-label="Dorm display mode">
-        <button className={view === 'list' ? 'btn primary' : 'btn'} onClick={() => setView('list')}>List View</button>
-        <button className={view === 'map' ? 'btn primary' : 'btn'} onClick={() => setView('map')}>Map View</button>
-      </div>
 
-      <div className="dorm-controls">
-        <label>
-          Search dorms
+      <div className="search-row">
+        <label className="search-pill">
+          <Icon name="search" size={18} />
+          <span className="sr-only">Search dorms</span>
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name or location"
+            placeholder="Search dorm or location…"
           />
         </label>
-        <label>
-          Maximum price
-          <select value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}>
-            <option value="">Any price</option>
-            {priceLimits.map((price) => <option key={price} value={price}>Up to {price}</option>)}
-          </select>
-        </label>
-        <label>
-          Sort by price
-          <select value={priceSort} onChange={(event) => setPriceSort(event.target.value)}>
-            <option value="">Default order</option>
-            <option value="price-ascending">Lowest first</option>
-            <option value="price-descending">Highest first</option>
-          </select>
-        </label>
+        <button
+          type="button"
+          className={filtersOpen || filtersActive ? 'round-button dark' : 'round-button'}
+          onClick={() => setFiltersOpen((open) => !open)}
+          aria-expanded={filtersOpen}
+          aria-label="Price filters"
+        >
+          <Icon name="sliders" size={18} />
+        </button>
+        {isOwner && (
+          <button
+            type="button"
+            className="btn dark"
+            onClick={() => (formOpen ? reset() : setFormOpen(true))}
+          >
+            <Icon name={formOpen ? 'x' : 'plus'} size={16} />{formOpen ? 'Close' : 'Add Dorm'}
+          </button>
+        )}
+      </div>
+
+      {filtersOpen && (
+        <div className="filter-panel">
+          <label>
+            Maximum price
+            <select value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}>
+              <option value="">Any price</option>
+              {priceLimits.map((price) => <option key={price} value={price}>Up to {formatPrice(price)}</option>)}
+            </select>
+          </label>
+          <label>
+            Sort by price
+            <select value={priceSort} onChange={(event) => setPriceSort(event.target.value)}>
+              <option value="">Default order</option>
+              <option value="price-ascending">Lowest first</option>
+              <option value="price-descending">Highest first</option>
+            </select>
+          </label>
+          {filtersActive && (
+            <button type="button" className="btn ghost" onClick={() => { setMaxPrice(''); setPriceSort('') }}>
+              Clear
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="chip-row" role="group" aria-label="Noise level">
+        <button className={noise === '' ? 'chip icon-chip active' : 'chip icon-chip'} onClick={() => setNoise('')}>
+          <span className="chip-icon"><Icon name="grid" size={15} /></span>All
+        </button>
+        {NOISE_LEVELS.map((level) => (
+          <button
+            key={level}
+            className={noise === level ? 'chip icon-chip active' : 'chip icon-chip'}
+            onClick={() => setNoise(noise === level ? '' : level)}
+          >
+            <span className="chip-icon"><Icon name={NOISE_ICONS[level]} size={15} /></span>
+            {NOISE_LABELS[level]}
+          </button>
+        ))}
       </div>
 
       {canShowDormForm && (
         <form className="form" onSubmit={onSubmit}>
-          <h3>{editingId !== null ? `Edit dorm #${editingId}` : 'Add a dorm'}</h3>
+          <h3>{editingId !== null ? `Edit ${editingDorm?.name ?? 'dorm'}` : 'Add a dorm'}</h3>
           <div className="form-grid">
             <label>Name
               <input name="name" value={form.name} onChange={onChange} required />
@@ -208,74 +267,83 @@ export default function DormList({ user }) {
             </label>
             <label>Overall noise level
               <select name="overallNoiseLevel" value={form.overallNoiseLevel} onChange={onChange}>
-                {NOISE_LEVELS.map((n) => <option key={n}>{n}</option>)}
+                {NOISE_LEVELS.map((n) => <option key={n} value={n}>{NOISE_LABELS[n]}</option>)}
               </select>
             </label>
             <label>Contact email
               <input name="contactEmail" type="email" value={form.contactEmail} onChange={onChange} />
             </label>
+            <label className="wide">Photo URL (optional)
+              <input name="imageUrl" type="url" value={form.imageUrl} onChange={onChange}
+                placeholder="https://… — leave blank to use a stock photo" />
+            </label>
           </div>
           <div className="form-actions">
-            <button type="submit" className="btn primary">{editingId !== null ? 'Update' : 'Add Dorm'}</button>
-            {editingId !== null && <button type="button" className="btn" onClick={reset}>Cancel</button>}
+            <button type="submit" className="btn dark">{editingId !== null ? 'Save changes' : 'Add Dorm'}</button>
+            <button type="button" className="btn" onClick={reset}>Cancel</button>
           </div>
         </form>
       )}
 
+      <div className="section-title">
+        <h2>{noise ? `${NOISE_LABELS[noise]} Dorms` : 'Top Dorms'}</h2>
+        <div className="segmented" role="group" aria-label="Dorm display mode">
+          <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>
+            <Icon name="list" size={15} />List
+          </button>
+          <button className={view === 'map' ? 'active' : ''} onClick={() => setView('map')}>
+            <Icon name="map" size={15} />Map
+          </button>
+        </div>
+      </div>
+
       {view === 'map' ? (
-        <MapView />
+        <MapView dorms={filteredItems} onOpen={setDetailsId} />
       ) : filteredItems.length > 0 ? (
-        <div className="dorm-card-grid">
+        <div className="photo-grid">
           {filteredItems.map((dorm) => {
-            const isSaved = savedIds.includes(dorm.dormId)
+            const owned = isOwner && ownsDorm(dorm)
             return (
-              <article className="dorm-card" key={dorm.dormId}>
-                <div className="dorm-card-heading">
-                  <div>
-                    <h3>{dorm.name}</h3>
-                    <p className="dorm-location">{dorm.address}</p>
-                  </div>
-                  {user?.role === 'STUDENT' && (
-                    <div className="dorm-card-buttons">
-                      <button
-                        type="button"
-                        className={isSaved ? 'btn small saved-button' : 'btn small'}
-                        aria-label={isSaved ? `Remove ${dorm.name} from saved dorms` : `Save ${dorm.name}`}
-                        aria-pressed={isSaved}
-                        onClick={() => onToggleSaved(dorm.dormId)}
-                      >
-                        {isSaved ? '♥ Saved' : '♡ Save'}
-                      </button>
-                      {dorm.ownerId && (
-                        <button type="button" className="btn small" onClick={() => setChatDorm(dorm)}>
-                          Message Owner
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <dl className="dorm-card-details">
-                  <div><dt>Monthly price</dt><dd>{dorm.basePrice ?? 'Not listed'}</dd></div>
-                  <div><dt>Distance</dt><dd>{dorm.distanceToCampusKm ?? 'Not listed'} km</dd></div>
-                  <div><dt>Noise level</dt><dd>{dorm.overallNoiseLevel || 'Not listed'}</dd></div>
-                  <div><dt>Contact</dt><dd>{dorm.contactEmail || 'Not listed'}</dd></div>
-                </dl>
-                {isOwner && ownsDorm(dorm) && (
-                  <div className="form-actions">
-                    <button className="btn small" onClick={() => onEdit(dorm)}>Edit</button>
-                    <button className="btn small danger" onClick={() => onDelete(dorm.dormId)}>Delete</button>
-                  </div>
+              <DormCard
+                key={dorm.dormId}
+                dorm={dorm}
+                saved={savedIds.includes(dorm.dormId)}
+                onToggleSave={isStudent ? () => onToggleSaved(dorm.dormId) : undefined}
+                onOpen={() => setDetailsId(dorm.dormId)}
+                badge={owned ? 'Your listing' : undefined}
+                ownerActions={owned && (
+                  <>
+                    <button className="glass-circle" onClick={() => onEdit(dorm)} aria-label={`Edit ${dorm.name}`}>
+                      <Icon name="edit" size={16} />
+                    </button>
+                    <button className="glass-circle" onClick={() => onDelete(dorm.dormId)} aria-label={`Delete ${dorm.name}`}>
+                      <Icon name="trash" size={16} />
+                    </button>
+                  </>
                 )}
-              </article>
+              />
             )
           })}
         </div>
+      ) : loading ? (
+        <div className="photo-grid">
+          {[0, 1, 2].map((key) => <div key={key} className="photo-card skeleton" />)}
+        </div>
       ) : (
-        !loading && (
-          <div className="empty-state">
-            {items.length === 0 ? 'No dorms yet.' : 'No dorms match your search and filters.'}
-          </div>
-        )
+        <div className="empty-state">
+          <Icon name="search" size={22} />
+          {items.length === 0 ? 'No dorms yet.' : 'No dorms match your search and filters.'}
+        </div>
+      )}
+
+      {detailsId !== null && (
+        <DormDetails
+          dormId={detailsId}
+          user={user}
+          saved={savedIds.includes(detailsId)}
+          onToggleSave={isStudent ? () => onToggleSaved(detailsId) : undefined}
+          onClose={closeDetails}
+        />
       )}
       {chatDorm && (
         <Chat

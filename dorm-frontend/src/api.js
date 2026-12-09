@@ -48,3 +48,24 @@ export const createStudyLog = async (studyLog) => (await http.post('/study-logs'
 
 // Helpers for turning form strings into numbers (empty string -> null).
 export const num = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
+
+// Nice-to-have features: AI, notifications, live chat.
+export const getAiStatus = async () => (await http.get('/ai/status')).data
+export const getAiRecommendations = async () => (await http.get('/ai/recommendations')).data
+export const getReviewAnalysis = async (dormId) => (await http.get(`/ai/reviews/${dormId}/analysis`)).data
+export const askChatbot = async (messages) => (await http.post('/ai/chat', { messages })).data
+export const getNotifications = async () => (await http.get('/notifications')).data
+export const getUnreadCount = async () => (await http.get('/notifications/unread-count')).data.count
+export const markNotificationRead = async (id) => (await http.put(`/notifications/${id}/read`)).data
+export const markAllNotificationsRead = async () => {
+  await http.put('/notifications/read-all')
+}
+export const sendTyping = async (typing) => {
+  await http.post('/live/typing', typing)
+}
+export const getPresence = async (dormId, studentId) =>
+  (await http.get('/live/presence', { params: { dormId, ...(studentId ? { studentId } : {}) } })).data.online
+
+export const errorMessage = (requestError, fallback) =>
+  requestError?.response?.data?.detail || requestError?.response?.data?.message || fallback
+export const getDormProfile = async (dormId) => (await http.get(`/dorms/${dormId}/profile`)).data

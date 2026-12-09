@@ -24,7 +24,8 @@ export default function Login({ onAuthenticated, onShowRegister }) {
 
   return (
     <section className="auth-card">
-      <h2>Log in to EduNest</h2>
+      <span className="auth-kicker">Welcome back</span>
+      <h2>Log in to your account</h2>
       {error && <p className="error" role="alert">{error}</p>}
       <form className="form" onSubmit={handleSubmit}>
         <div className="form-grid">

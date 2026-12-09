@@ -33,7 +33,8 @@ export default function Register({ onAuthenticated, onShowLogin }) {
 
   return (
     <section className="auth-card">
-      <h2>Create your EduNest account</h2>
+      <span className="auth-kicker">Get started</span>
+      <h2>Create your account</h2>
       {error && <p className="error" role="alert">{error}</p>}
       <form className="form" onSubmit={handleSubmit}>
         <div className="form-grid">
