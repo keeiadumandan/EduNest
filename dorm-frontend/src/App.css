@@ -498,6 +498,10 @@ h4 { color: var(--muted); font-size: 0.74rem; font-weight: 500; letter-spacing: 
 .auth-card { margin: 0; }
 .auth-kicker { display: inline-block; padding: 0.3rem 0.85rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 0.75rem; font-weight: 500; }
 .auth-card h2 { margin: 0.9rem 0 1.75rem; color: var(--ink); font-size: 2rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; }
+.auth-switch { margin: 1.25rem 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
+.auth-switch-link { padding: 0; border: 0; background: none; color: var(--success); font: inherit; font-weight: 700; cursor: pointer; }
+.auth-switch-link:hover { color: #12643e; text-decoration: underline; }
+.auth-switch-link:focus-visible { outline: 2px solid var(--success); outline-offset: 3px; border-radius: 3px; }
 .auth-card .form { margin: 0; padding: 0; background: none; box-shadow: none; }
 .auth-card .form-grid { grid-template-columns: 1fr 1fr; }
 .auth-card .form input, .auth-card .form select { min-height: 52px; }

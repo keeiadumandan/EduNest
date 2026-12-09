@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { http, saveAuthSession } from '../api.js'
 
-export default function Login({ onAuthenticated }) {
+export default function Login({ onAuthenticated, onShowRegister }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -42,6 +42,12 @@ export default function Login({ onAuthenticated }) {
           <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
         </div>
       </form>
+      <p className="auth-switch">
+        Don&apos;t have an account?{' '}
+        <button type="button" className="auth-switch-link" onClick={onShowRegister}>
+          Sign up
+        </button>
+      </p>
     </section>
   )
 }
