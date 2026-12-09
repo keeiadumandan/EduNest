@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, num } from '../api.js'
 
-const EMPTY = { studentId: '', dormId: '', noiseRating: '', studyFriendlyRating: '', comment: '' }
+const EMPTY = { dormId: '', noiseRating: '', studyFriendlyRating: '', comment: '' }
 
-export default function ReviewList() {
+export default function ReviewList({ user }) {
   const [items, setItems] = useState([])
   const [form, setForm] = useState(EMPTY)
   const [editingId, setEditingId] = useState(null)
@@ -28,7 +28,6 @@ export default function ReviewList() {
   const onSubmit = async (e) => {
     e.preventDefault()
     const body = {
-      student: { studentId: num(form.studentId) },
       dorm: { dormId: num(form.dormId) },
       noiseRating: num(form.noiseRating),
       studyFriendlyRating: num(form.studyFriendlyRating),
@@ -47,7 +46,6 @@ export default function ReviewList() {
   const onEdit = (r) => {
     setEditingId(r.reviewId)
     setForm({
-      studentId: r.student?.studentId ?? '',
       dormId: r.dorm?.dormId ?? '',
       noiseRating: r.noiseRating ?? '',
       studyFriendlyRating: r.studyFriendlyRating ?? '',
@@ -75,9 +73,6 @@ export default function ReviewList() {
       <form className="form" onSubmit={onSubmit}>
         <h3>{editingId !== null ? `Edit review #${editingId}` : 'Add a review'}</h3>
         <div className="form-grid">
-          <label>Student ID
-            <input name="studentId" type="number" min="1" value={form.studentId} onChange={onChange} required />
-          </label>
           <label>Dorm ID
             <input name="dormId" type="number" min="1" value={form.dormId} onChange={onChange} required />
           </label>
@@ -113,8 +108,12 @@ export default function ReviewList() {
                 <td>{r.noiseRating}/5</td><td>{r.studyFriendlyRating}/5</td>
                 <td className="comment">{r.comment}</td>
                 <td className="row-actions">
-                  <button className="btn small" onClick={() => onEdit(r)}>Edit</button>
-                  <button className="btn small danger" onClick={() => onDelete(r.reviewId)}>Delete</button>
+                  {Number(r.student?.studentId) === Number(user?.id) && (
+                    <>
+                      <button className="btn small" onClick={() => onEdit(r)}>Edit</button>
+                      <button className="btn small danger" onClick={() => onDelete(r.reviewId)}>Delete</button>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}

@@ -13,4 +13,6 @@ public interface MessageRepository extends JpaRepository<Message, Integer> {
     List<Message> findByDorm_OwnerIsNullAndDorm_ContactEmailIgnoreCaseOrderBySentAtDesc(String ownerEmail);
 
     void deleteAllByDorm_DormId(Integer dormId);
+
+    void deleteAllBySender_StudentIdOrReceiver_StudentId(Integer senderId, Integer receiverId);
 }

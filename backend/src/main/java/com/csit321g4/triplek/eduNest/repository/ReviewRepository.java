@@ -9,4 +9,6 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     List<Review> findByDorm_DormIdOrderByCreatedAtDesc(Integer dormId);
 
     List<Review> findByDorm_DormIdIn(List<Integer> dormIds);
+
+    void deleteAllByStudent_StudentId(Integer studentId);
 }

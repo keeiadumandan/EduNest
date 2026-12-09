@@ -9,4 +9,6 @@ public interface MatchRepository extends JpaRepository<Match, Integer> {
     Optional<Match> findFirstByStudent_StudentIdAndDorm_DormId(Integer studentId, Integer dormId);
 
     void deleteAllByDorm_DormId(Integer dormId);
+
+    void deleteAllByStudent_StudentId(Integer studentId);
 }

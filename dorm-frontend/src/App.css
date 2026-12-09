@@ -345,6 +345,24 @@ h4 { color: var(--muted); font-size: 0.74rem; font-weight: 500; letter-spacing: 
 }
 .form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; }
 
+/* Profile page */
+.success-message { margin: 0 0 1.25rem; padding: 0.8rem 1.1rem; border-radius: var(--radius-sm); background: var(--success-soft); color: var(--success); font-size: 0.86rem; font-weight: 500; }
+.profile-form { max-width: 760px; }
+.profile-danger-zone {
+  display: flex;
+  max-width: 760px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+  padding: 1.3rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+.profile-danger-zone h3 { margin: 0 0 0.3rem; color: var(--danger); }
+.profile-danger-zone p { margin: 0; color: var(--ink-soft); font-size: 0.88rem; }
+.profile-danger-zone .btn { flex: 0 0 auto; background: var(--surface); }
+
 .inline-field { display: inline-flex; flex-direction: column; gap: 0.4rem; margin: 0 0 1.5rem; color: var(--ink-soft); font-size: 0.8rem; font-weight: 500; }
 .inline-field select { min-width: 300px; background-color: var(--surface); box-shadow: var(--shadow-sm); }
 
@@ -1028,6 +1046,7 @@ td.empty { padding: 2.5rem 1rem; color: var(--muted); text-align: center; }
   .photo-grid, .pick-grid { grid-template-columns: 1fr; }
   .photo-card { height: 420px; }
   .inline-field, .inline-field select { width: 100%; min-width: 0; }
+  .profile-danger-zone { align-items: stretch; flex-direction: column; }
   .insight-stats { grid-template-columns: 1fr 1fr; }
   .quick-facts { grid-template-columns: 1fr 1fr 1fr; }
   .quick-facts div { padding: 0.6rem 0.7rem; }

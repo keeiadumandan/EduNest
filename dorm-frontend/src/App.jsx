@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react'
 import Login from './components/Login.jsx'
 import Register from './components/Register.jsx'
 import DormList from './components/DormList.jsx'
-import StudentList from './components/StudentList.jsx'
-import RoomList from './components/RoomList.jsx'
 import PreferenceList from './components/PreferenceList.jsx'
 import ReviewList from './components/ReviewList.jsx'
 import MyMatches from './components/MyMatches.jsx'
 import CompareDorms from './components/CompareDorms.jsx'
 import OwnerInquiries from './components/OwnerInquiries.jsx'
 import StudyTracker from './components/StudyTracker.jsx'
+import Profile from './components/Profile.jsx'
 import AiRecommendations from './components/AiRecommendations.jsx'
 import ReviewInsights from './components/ReviewInsights.jsx'
 import DormChatbot from './components/DormChatbot.jsx'
@@ -24,22 +23,21 @@ const TABS = [
   { key: 'ai-picks', label: 'AI Picks', group: 'Discover', icon: 'sparkles', Component: AiRecommendations, studentOnly: true },
   { key: 'matches', label: 'My Matches', group: 'Discover', icon: 'target', Component: MyMatches, studentOnly: true },
   { key: 'compare', label: 'Compare', group: 'Discover', icon: 'columns', Component: CompareDorms, studentOnly: true },
-  { key: 'reviews', label: 'Reviews', group: 'Community', icon: 'star', Component: ReviewList },
+  { key: 'reviews', label: 'Reviews', group: 'Community', icon: 'star', Component: ReviewList, studentOnly: true },
   { key: 'review-insights', label: 'Review Insights', group: 'Community', icon: 'chart', Component: ReviewInsights },
-  { key: 'inquiries', label: 'Inquiries', group: 'Community', icon: 'inbox', Component: OwnerInquiries, ownerOnly: true },
-  { key: 'preferences', label: 'Preferences', group: 'Workspace', icon: 'sliders', Component: PreferenceList },
+  { key: 'inquiries', label: 'Messages', group: 'Community', icon: 'inbox', Component: OwnerInquiries, ownerOnly: true },
+  { key: 'preferences', label: 'Learner Profile', group: 'Workspace', icon: 'sliders', Component: PreferenceList, studentOnly: true },
   { key: 'study-tracker', label: 'Study Tracker', group: 'Workspace', icon: 'book', Component: StudyTracker, studentOnly: true },
-  { key: 'rooms', label: 'Rooms', group: 'Workspace', icon: 'door', Component: RoomList },
-  { key: 'students', label: 'Students', group: 'Workspace', icon: 'users', Component: StudentList },
+  { key: 'profile', label: 'Profile', group: 'Workspace', icon: 'user', Component: Profile },
 ]
 
 // The three tabs that get a slot in the mobile bottom bar; everything else lives under "More".
 const MOBILE_TABS = {
   STUDENT: ['dorms', 'ai-picks', 'matches'],
-  OWNER: ['dorms', 'inquiries', 'reviews'],
+  OWNER: ['dorms', 'inquiries', 'review-insights'],
 }
 
-const SHORT_LABELS = { dorms: 'Home', 'ai-picks': 'For You', matches: 'Matches', inquiries: 'Inbox', reviews: 'Reviews' }
+const SHORT_LABELS = { dorms: 'Home', 'ai-picks': 'For You', matches: 'Matches', inquiries: 'Inbox', reviews: 'Reviews', 'review-insights': 'Insights' }
 
 function Brand({ inverse = false }) {
   return (
@@ -200,7 +198,7 @@ export default function App() {
           </div>
         </header>
         <main className="app-main">
-          <ActiveComponent key={activeTab.key} user={user} />
+          <ActiveComponent key={activeTab.key} user={user} onUserUpdated={setUser} onDeleted={logOut} />
         </main>
       </div>
 

@@ -7,7 +7,7 @@ const today = () => {
   return new Date(date.getTime() - localOffset).toISOString().slice(0, 10)
 }
 
-const EMPTY_FORM = { subject: '', hours: '', studyDate: today() }
+const EMPTY_FORM = { subject: '', hours: '', gpa: '', studyDate: today() }
 
 export default function StudyTracker() {
   const [form, setForm] = useState(EMPTY_FORM)
@@ -38,7 +38,7 @@ export default function StudyTracker() {
     setSaving(true)
     setError('')
     try {
-      await createStudyLog({ ...form, hours: Number(form.hours) })
+      await createStudyLog({ ...form, hours: Number(form.hours), gpa: Number(form.gpa) })
       setForm(EMPTY_FORM)
       await loadLogs()
     } catch (requestError) {
@@ -63,6 +63,9 @@ export default function StudyTracker() {
           <label>Hours studied
             <input name="hours" type="number" min="0.01" max="24" step="0.01" value={form.hours} onChange={onChange} required />
           </label>
+          <label>Current GPA (0-5)
+            <input name="gpa" type="number" min="0" max="5" step="0.01" value={form.gpa} onChange={onChange} required />
+          </label>
           <label>Date
             <input name="studyDate" type="date" max={today()} value={form.studyDate} onChange={onChange} required />
           </label>
@@ -75,15 +78,18 @@ export default function StudyTracker() {
       <h3>Study history <span className="muted">({totalHours.toFixed(2)} hours total)</span></h3>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Subject</th><th>Hours</th></tr></thead>
+          <thead><tr><th>Date</th><th>Subject</th><th>Hours</th><th>GPA</th></tr></thead>
           <tbody>
             {logs.map((log) => (
               <tr key={log.studyLogId}>
-                <td>{log.studyDate}</td><td>{log.subject}</td><td>{Number(log.hours).toFixed(2)}</td>
+                <td>{log.studyDate}</td>
+                <td>{log.subject}</td>
+                <td>{Number(log.hours).toFixed(2)}</td>
+                <td>{log.gpa == null ? '—' : Number(log.gpa).toFixed(2)}</td>
               </tr>
             ))}
-            {!loading && logs.length === 0 && <tr><td colSpan="3" className="empty">No study sessions logged yet.</td></tr>}
-            {loading && <tr><td colSpan="3" className="empty">Loading study history…</td></tr>}
+            {!loading && logs.length === 0 && <tr><td colSpan="4" className="empty">No study sessions logged yet.</td></tr>}
+            {loading && <tr><td colSpan="4" className="empty">Loading study history…</td></tr>}
           </tbody>
         </table>
       </div>
