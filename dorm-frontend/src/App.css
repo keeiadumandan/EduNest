@@ -345,6 +345,42 @@ h4 { color: var(--muted); font-size: 0.74rem; font-weight: 500; letter-spacing: 
 }
 .form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; }
 
+/* Learner profile */
+.learner-profile .form { max-width: 860px; padding: 1.5rem; }
+.learner-profile .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.learner-profile .form input,
+.learner-profile .form select {
+  min-height: 46px;
+  border-color: var(--line);
+  border-radius: 12px;
+}
+.learner-profile .form input:focus,
+.learner-profile .form select:focus {
+  border-color: rgba(22, 121, 76, 0.55);
+  box-shadow: 0 0 0 3px rgba(22, 121, 76, 0.12);
+}
+.learner-profile .form .btn.primary {
+  min-height: 44px;
+  padding: 0.55rem 1.4rem;
+  border-radius: 999px;
+  background: var(--success);
+  color: #fff;
+  box-shadow: none;
+}
+.learner-profile .form .btn.primary:hover { background: #12643e; }
+.learner-profile .table-wrap { margin-top: 1.5rem; border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.learner-profile table { min-width: 760px; }
+.learner-profile thead th { background: var(--fill); }
+.learner-profile thead th:first-child { border-radius: var(--radius-sm) 0 0 0; }
+.learner-profile thead th:last-child { border-radius: 0 var(--radius-sm) 0 0; }
+.learner-profile tbody td { border-bottom-color: var(--fill-strong); }
+
+@media (max-width: 640px) {
+  .learner-profile .form { padding: 1.15rem; }
+  .learner-profile .form-grid { grid-template-columns: 1fr; }
+  .learner-profile .form label.checkbox { padding-bottom: 0; }
+}
+
 /* Profile page */
 .success-message { margin: 0 0 1.25rem; padding: 0.8rem 1.1rem; border-radius: var(--radius-sm); background: var(--success-soft); color: var(--success); font-size: 0.86rem; font-weight: 500; }
 .profile-form { max-width: 760px; }

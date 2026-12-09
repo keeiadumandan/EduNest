@@ -1,14 +1,32 @@
 import { useEffect, useState } from 'react'
 import { api, num } from '../api.js'
 
-const NOISE_LEVELS = ['SILENT', 'QUIET', 'MODERATE', 'LOUD'] // adjust to match your backend enum
+const LEARNING_STYLE_OPTIONS = [
+  { label: 'Visual', key: 'visual' },
+  { label: 'Auditory', key: 'auditory' },
+  { label: 'Reading/Writing', key: 'readingwriting' },
+  { label: 'Kinesthetic', key: 'kinesthetic' },
+]
+const NOISE_LEVELS = [
+  { label: 'Silent', value: 'SILENT' },
+  { label: 'Quiet', value: 'QUIET' },
+  { label: 'Moderate', value: 'MODERATE' },
+  { label: 'Loud', value: 'LOUD' },
+]
 const EMPTY = {
   styleId: '', preferredNoiseLevel: 'QUIET', needsSharedStudySpace: false,
   studyStartHour: '', studyEndHour: '', budgetMax: '', maxDistanceKm: '',
 }
 
+const normalizeStyleName = (name = '') => name.toLowerCase().replace(/[^a-z]/g, '')
+const toTimeInputValue = (hour) => (
+  hour === null || hour === undefined || hour === '' ? '' : `${String(hour).padStart(2, '0')}:00`
+)
+const toApiHour = (time) => (time ? Number(time.split(':')[0]) : null)
+
 export default function PreferenceList() {
   const [items, setItems] = useState([])
+  const [learningStyles, setLearningStyles] = useState([])
   const [form, setForm] = useState(EMPTY)
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
@@ -16,7 +34,18 @@ export default function PreferenceList() {
 
   const load = async () => {
     try {
-      setItems(await api.list('studentpreferences'))
+      const [preferencesResult, stylesResult] = await Promise.allSettled([
+        api.list('studentpreferences'),
+        api.list('learningstyles'),
+      ])
+      if (preferencesResult.status === 'rejected') throw preferencesResult.reason
+      setItems(preferencesResult.value)
+      if (stylesResult.status === 'rejected') {
+        setLearningStyles([])
+        setError(`Could not load learning styles: ${stylesResult.reason.message}`)
+        return
+      }
+      setLearningStyles(stylesResult.value)
       setError('')
     } catch (e) {
       setError(`Could not load preferences: ${e.message}`)
@@ -35,11 +64,11 @@ export default function PreferenceList() {
   const onSubmit = async (e) => {
     e.preventDefault()
     const body = {
-      style: { styleId: num(form.styleId) },
+      style: { styleId: Number(form.styleId) },
       preferredNoiseLevel: form.preferredNoiseLevel,
       needsSharedStudySpace: form.needsSharedStudySpace,
-      studyStartHour: num(form.studyStartHour),
-      studyEndHour: num(form.studyEndHour),
+      studyStartHour: toApiHour(form.studyStartHour),
+      studyEndHour: toApiHour(form.studyEndHour),
       budgetMax: num(form.budgetMax),
       maxDistanceKm: num(form.maxDistanceKm),
     }
@@ -59,8 +88,8 @@ export default function PreferenceList() {
       styleId: p.style?.styleId ?? '',
       preferredNoiseLevel: p.preferredNoiseLevel ?? 'QUIET',
       needsSharedStudySpace: !!p.needsSharedStudySpace,
-      studyStartHour: p.studyStartHour ?? '',
-      studyEndHour: p.studyEndHour ?? '',
+      studyStartHour: toTimeInputValue(p.studyStartHour),
+      studyEndHour: toTimeInputValue(p.studyEndHour),
       budgetMax: p.budgetMax ?? '',
       maxDistanceKm: p.maxDistanceKm ?? '',
     })
@@ -78,28 +107,49 @@ export default function PreferenceList() {
     }
   }
 
+  const styleOptions = learningStyles
+    .map((style) => {
+      const normalizedName = normalizeStyleName(style.styleName)
+      const knownStyle = LEARNING_STYLE_OPTIONS.find((option) => option.key === normalizedName)
+      return {
+        id: style.styleId,
+        label: knownStyle?.label ?? style.styleName,
+        order: knownStyle ? LEARNING_STYLE_OPTIONS.indexOf(knownStyle) : LEARNING_STYLE_OPTIONS.length,
+      }
+    })
+    .sort((a, b) => a.order - b.order)
+
   return (
-    <section>
+    <section className="learner-profile">
       <h2>Learner Profile</h2>
       {error && <div className="error">{error}</div>}
 
       <form className="form" onSubmit={onSubmit}>
         <h3>{editingId !== null ? `Edit preference #${editingId}` : 'Add a preference'}</h3>
         <div className="form-grid">
-          <label>Learning style ID
-            <input name="styleId" type="number" min="1" value={form.styleId} onChange={onChange} required />
+          <label>Learning Style
+            <select name="styleId" value={form.styleId} onChange={onChange} required>
+              <option value="">
+                {loading ? 'Loading learning styles...' : styleOptions.length ? 'Choose a learning style' : 'No learning styles available'}
+              </option>
+              {styleOptions.map((style) => (
+                <option key={style.id} value={String(style.id)}>{style.label}</option>
+              ))}
+            </select>
           </label>
           <label>Preferred noise level
             <select name="preferredNoiseLevel" value={form.preferredNoiseLevel} onChange={onChange}>
-              {NOISE_LEVELS.map((n) => <option key={n}>{n}</option>)}
+              {NOISE_LEVELS.map((level) => (
+                <option key={level.value} value={level.value}>{level.label}</option>
+              ))}
             </select>
           </label>
-          <label>Study start hour (0-24)
-            <input name="studyStartHour" type="number" min="0" max="24"
+          <label>Study start time
+            <input name="studyStartHour" type="time" step="3600"
               value={form.studyStartHour} onChange={onChange} />
           </label>
-          <label>Study end hour (0-24)
-            <input name="studyEndHour" type="number" min="0" max="24"
+          <label>Study end time
+            <input name="studyEndHour" type="time" step="3600"
               value={form.studyEndHour} onChange={onChange} />
           </label>
           <label>Maximum budget
@@ -137,7 +187,7 @@ export default function PreferenceList() {
                 <td>{p.style ? `${p.style.styleName ?? 'Style'} (#${p.style.styleId})` : ''}</td>
                 <td>{p.preferredNoiseLevel}</td>
                 <td>{p.needsSharedStudySpace ? 'Yes' : 'No'}</td>
-                <td>{p.studyStartHour}:00 – {p.studyEndHour}:00</td>
+                <td>{toTimeInputValue(p.studyStartHour) || '—'} – {toTimeInputValue(p.studyEndHour) || '—'}</td>
                 <td>{p.budgetMax}</td><td>{p.maxDistanceKm}</td>
                 <td className="row-actions">
                   <button className="btn small" onClick={() => onEdit(p)}>Edit</button>
